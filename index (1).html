@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bingo de l'appel de Noël</title>
+<style>
+  body { margin: 0; padding: 16px; font-family: system-ui, sans-serif; background: #fff; color: #14281d; text-align: center; }
+  main { max-width: 640px; margin: auto; }
+  h1 { color: #1f5c3f; margin: 8px 0; }
+  #grille { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+  .case { min-height: 92px; padding: 3px; border: 2px solid #1f5c3f; border-radius: 8px; background: #e4f0e8; color: #14281d;
+          font: inherit; font-size: clamp(10px, 2.6vw, 15px); overflow-wrap: anywhere; hyphens: auto; cursor: pointer; }
+  .case[aria-pressed="true"] { background: #9e2a2b; border-color: #9e2a2b; color: #fff; font-weight: 700; }
+  #message { min-height: 2em; font-size: 1.5rem; font-weight: 700; color: #9e2a2b; }
+  #nouvelle { padding: 12px 20px; font: inherit; border: 0; border-radius: 8px; background: #1f5c3f; color: #fff; cursor: pointer; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🎄 Bingo de l'appel de Noël</h1>
+  <p>Touche une case quand ça arrive. 5 en ligne = BINGO !</p>
+  <div id="grille"></div>
+  <p id="message" role="status"></p>
+  <button id="nouvelle">Nouvelle carte</button>
+</main>
+<script>
+// Modifie cette liste comme tu veux (au moins 24 éléments)
+const phrases = [
+  "« Vous m'entendez ? »", "Quelqu'un parle avec le micro fermé", "Un animal apparaît", "Chandail de Noël",
+  "L'image de quelqu'un gèle", "Deux personnes parlent en même temps", "On voit un sapin", "Quelqu'un mange",
+  "Un enfant passe devant la caméra", "« Joyeux Noël ! »", "Quelqu'un montre un cadeau", "Chanson de Noël",
+  "Un fou rire", "Tuque ou chapeau de lutin", "« Il neige chez vous ? »", "Quelqu'un bâille",
+  "Une boisson chaude", "Un bruit de fond mystère", "Quelqu'un quitte et revient", "On parle de la bouffe",
+  "Une vieille anecdote de famille", "Un filtre ou un fond virtuel", "« On fait ça plus souvent ! »",
+  "Des au revoir qui n'en finissent plus"
+];
+const CLE = "bingo-noel";
+let carte, coches;
+
+function melanger(liste) {
+  const a = [...liste];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function nouvelleCarte() {
+  carte = melanger(phrases).slice(0, 24);
+  carte.splice(12, 0, "⭐ GRATUIT");
+  coches = Array(25).fill(false);
+  coches[12] = true;
+  afficher();
+}
+
+function aBingo() {
+  const n = [0, 1, 2, 3, 4];
+  const lignes = [
+    ...n.map(r => n.map(c => r * 5 + c)),
+    ...n.map(c => n.map(r => r * 5 + c)),
+    n.map(i => i * 6),
+    n.map(i => (i + 1) * 4)
+  ];
+  return lignes.some(l => l.every(i => coches[i]));
+}
+
+function afficher() {
+  const grille = document.getElementById("grille");
+  grille.innerHTML = "";
+  carte.forEach((texte, i) => {
+    const b = document.createElement("button");
+    b.className = "case";
+    b.textContent = texte;
+    b.setAttribute("aria-pressed", coches[i]);
+    b.onclick = () => {
+      if (i === 12) return;
+      coches[i] = !coches[i];
+      afficher();
+    };
+    grille.appendChild(b);
+  });
+  document.getElementById("message").textContent = aBingo() ? "🎉 BINGO ! 🎉" : "";
+  try { localStorage.setItem(CLE, JSON.stringify({ carte, coches })); } catch (e) {}
+}
+
+document.getElementById("nouvelle").onclick = () => {
+  if (confirm("Créer une nouvelle carte ?")) nouvelleCarte();
+};
+
+try {
+  const s = JSON.parse(localStorage.getItem(CLE));
+  if (s) { carte = s.carte; coches = s.coches; }
+} catch (e) {}
+carte ? afficher() : nouvelleCarte();
+</script>
+</body>
+</html>
